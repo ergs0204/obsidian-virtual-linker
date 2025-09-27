@@ -87,6 +87,7 @@ const DEFAULT_SETTINGS: LinkerPluginSettings = {
 export default class LinkerPlugin extends Plugin {
     settings: LinkerPluginSettings;
     updateManager = new ExternalUpdateManager();
+    private linkedFilesInReadingView: Map<string, { docId: string; linkedFiles: Set<TFile> }> = new Map();
 
     async onload() {
         await this.loadSettings();
@@ -98,7 +99,20 @@ export default class LinkerPlugin extends Plugin {
 
         // Register the glossary linker for the read mode
         this.registerMarkdownPostProcessor((element, context) => {
-            context.addChild(new GlossaryLinker(this.app, this.settings, context, element));
+            const docId = context.docId;
+            const sourcePath = context.sourcePath;
+
+            let docState = this.linkedFilesInReadingView.get(sourcePath);
+
+            if (!docState || docState.docId !== docId) {
+                docState = {
+                    docId: docId,
+                    linkedFiles: new Set<TFile>()
+                };
+                this.linkedFilesInReadingView.set(sourcePath, docState);
+            }
+
+            context.addChild(new GlossaryLinker(this.app, this.settings, context, element, docState.linkedFiles));
         });
 
         // Register the live linker for the live edit mode

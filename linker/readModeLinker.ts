@@ -10,12 +10,20 @@ export class GlossaryLinker extends MarkdownRenderChild {
     app: App;
     settings: LinkerPluginSettings;
     linkerCache: LinkerCache;
+    private linkedFiles: Set<TFile>;
 
-    constructor(app: App, settings: LinkerPluginSettings, context: MarkdownPostProcessorContext, containerEl: HTMLElement) {
+    constructor(
+        app: App,
+        settings: LinkerPluginSettings,
+        context: MarkdownPostProcessorContext,
+        containerEl: HTMLElement,
+        linkedFiles: Set<TFile>
+    ) {
         super(containerEl);
         this.settings = settings;
         this.app = app;
         this.ctx = context;
+        this.linkedFiles = linkedFiles;
 
         this.linkerCache = LinkerCache.getInstance(app, settings);
 
@@ -62,7 +70,6 @@ export class GlossaryLinker extends MarkdownRenderChild {
         // TODO: Onload is called on the divs separately, so this sets are not stored between divs
         // Since divs can be rendered in arbitrary order, storing information about already linked files is not easy
         // Maybe there is a good and performant solution to this problem
-        const linkedFiles = new Set<TFile>();
         const explicitlyLinkedFiles = new Set<TFile>();
 
         for (const tag of tags) {
@@ -148,7 +155,7 @@ export class GlossaryLinker extends MarkdownRenderChild {
 
                         // Delete additions that links to already linked files
                         if (this.settings.onlyLinkOnce) {
-                            matches = VirtualMatch.filterAlreadyLinked(matches, linkedFiles);
+                            matches = VirtualMatch.filterAlreadyLinked(matches, this.linkedFiles);
                         }
                         // Delete additions that overlap
                         // Additions are sorted by from position and after that by length, we want to keep longer additions
@@ -159,7 +166,7 @@ export class GlossaryLinker extends MarkdownRenderChild {
                         // console.log("Parent: ", parent);
 
                         matches.forEach((match) => {
-                            match.files.forEach((f) => linkedFiles.add(f));
+                            match.files.forEach((f) => this.linkedFiles.add(f));
 
                             const span = match.getCompleteLinkElement();
 
